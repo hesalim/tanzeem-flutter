@@ -43,6 +43,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
   late DateTime selectedDate;
   late TimeOfDay selectedTime;
   Staff? selectedStaff;
+  late int participantCount;
 
   final List<Map<String, dynamic>> availableSlots = [];
 
@@ -70,6 +71,8 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
     selectedDate = widget.appointment.dateTime;
 
     selectedTime = TimeOfDay.fromDateTime(widget.appointment.dateTime);
+
+    participantCount = widget.appointment.participantCount;
 
     notesController = TextEditingController(
       text: widget.appointment.notes ?? '',
@@ -236,7 +239,9 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
             price: double.parse(item['price'].toString()),
             bookingType: item['booking_type'] == 'INDIVIDUAL'
                 ? 'Individual'
-                : 'Group',
+                : item['booking_type'] == 'GROUP'
+                ? 'Group'
+                : 'Couple',
             capacity: item['max_participants'],
             description: item['description'],
           ),
@@ -258,7 +263,14 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
   }
 
   double get totalPrice {
-    return selectedServices.fold(0, (total, service) => total + service.price);
+    final basePrice = selectedServices.fold(
+      0.0,
+      (total, service) => total + service.price,
+    );
+
+    return selectedGroupService != null
+        ? basePrice * participantCount
+        : basePrice;
   }
 
   int get totalDuration {
@@ -266,6 +278,26 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
       0,
       (total, service) => total + service.duration,
     );
+  }
+
+  Service? get selectedGroupService {
+    if (selectedServices.length != 1) {
+      return null;
+    }
+
+    final service = selectedServices.first;
+
+    return service.bookingType == 'Group' ? service : null;
+  }
+
+  Service? get selectedCoupleService {
+    if (selectedServices.length != 1) {
+      return null;
+    }
+
+    final service = selectedServices.first;
+
+    return service.bookingType == 'Couple' ? service : null;
   }
 
   Future<void> loadAvailableSlots() async {
@@ -519,25 +551,18 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
         );
       },
     );
-
-    Future<void> selectDate() async {
-      final DateTime? date = await showDatePicker(
-        context: context,
-        initialDate: selectedDate,
-        firstDate: DateTime.now(),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
-      );
-
-      if (date == null) {
-        return;
-      }
-
+    if (staff != null) {
       setState(() {
-        selectedDate = date;
+        selectedStaff = staff;
+
+        selectedServices.clear();
+        availableServices.clear();
         availableSlots.clear();
+
+        participantCount = 1;
       });
 
-      await loadAvailableSlots();
+      await loadServicesForStaff(staff);
     }
   }
 
@@ -753,6 +778,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
           'staffId': selectedStaff!.id,
           'startAt': updatedDateTime.toIso8601String(),
           'endAt': endDateTime.toIso8601String(),
+          'participantCount': participantCount,
           'notes': notesController.text.trim().isEmpty
               ? null
               : notesController.text.trim(),
@@ -775,6 +801,8 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
           notes: notesController.text.trim().isEmpty
               ? null
               : notesController.text.trim(),
+          participantCount: participantCount,
+          backendTotalPrice: totalPrice,
           status: widget.appointment.status,
         );
 
@@ -899,6 +927,21 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
             selectedServices.remove(service);
           } else {
             selectedServices.add(service);
+          }
+          if (selectedCoupleService != null) {
+            participantCount = 2;
+          } else if (selectedGroupService != null) {
+            final max = selectedGroupService!.capacity ?? 1;
+
+            if (participantCount > max) {
+              participantCount = max;
+            }
+
+            if (participantCount < 1) {
+              participantCount = 1;
+            }
+          } else {
+            participantCount = 1;
           }
         });
 
@@ -1094,6 +1137,106 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
             ),
 
           const SizedBox(height: 18),
+
+          if (selectedGroupService != null) ...[
+            const SizedBox(height: 26),
+
+            buildSectionTitle('Participants'),
+
+            const SizedBox(height: 8),
+
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8ECEA)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.groups_outlined, color: tanzeemGreen),
+
+                  const SizedBox(width: 12),
+
+                  const Expanded(
+                    child: Text(
+                      'Number of participants',
+                      style: TextStyle(
+                        color: tanzeemText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+
+                  DropdownButton<int>(
+                    value: participantCount,
+                    underline: const SizedBox(),
+                    items: List.generate(selectedGroupService!.capacity ?? 1, (
+                      index,
+                    ) {
+                      final value = index + 1;
+
+                      return DropdownMenuItem<int>(
+                        value: value,
+                        child: Text(value.toString()),
+                      );
+                    }),
+                    onChanged: (value) {
+                      if (value == null) return;
+
+                      setState(() {
+                        participantCount = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          if (selectedCoupleService != null) ...[
+            const SizedBox(height: 26),
+
+            buildSectionTitle('Participants'),
+
+            const SizedBox(height: 8),
+
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8ECEA)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.favorite_border_rounded, color: tanzeemGreen),
+
+                  SizedBox(width: 12),
+
+                  Expanded(
+                    child: Text(
+                      'Couple booking',
+                      style: TextStyle(
+                        color: tanzeemText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+
+                  Text(
+                    '2 people',
+                    style: TextStyle(
+                      color: tanzeemGreen,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 18),
+          ],
 
           buildSectionTitle('Schedule'),
 

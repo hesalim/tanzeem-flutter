@@ -10,6 +10,8 @@ class Appointment {
   final DateTime dateTime;
   final String? notes;
   AppointmentStatus status;
+  final int participantCount;
+  final double? backendTotalPrice;
 
   Appointment({
     this.id,
@@ -18,6 +20,8 @@ class Appointment {
     required this.dateTime,
     this.notes,
     this.status = AppointmentStatus.confirmed,
+    this.participantCount = 1,
+    this.backendTotalPrice,
   });
 
   int get totalDuration {
@@ -25,6 +29,7 @@ class Appointment {
   }
 
   double get totalPrice {
-    return services.fold(0, (total, service) => total + service.price);
+    return backendTotalPrice ??
+        services.fold(0, (total, service) => total + service.price);
   }
 }

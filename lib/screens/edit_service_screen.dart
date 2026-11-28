@@ -235,10 +235,18 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
           'description': descriptionController.text.trim().isEmpty
               ? null
               : descriptionController.text.trim(),
-          'durationMinutes': duration,
+          'duration_minutes': duration,
           'price': price,
-          'bookingType': bookingType == 'Individual' ? 'INDIVIDUAL' : 'GROUP',
-          'maxParticipants': bookingType == 'Group' ? capacity : null,
+          'booking_type': bookingType == 'Individual'
+              ? 'INDIVIDUAL'
+              : bookingType == 'Group'
+              ? 'GROUP'
+              : 'COUPLE',
+          'max_participants': bookingType == 'Group'
+              ? capacity
+              : bookingType == 'Couple'
+              ? 2
+              : null,
         }),
       );
 
@@ -249,7 +257,11 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
           duration: duration,
           price: price,
           bookingType: bookingType,
-          capacity: capacity,
+          capacity: bookingType == 'Group'
+              ? capacity
+              : bookingType == 'Couple'
+              ? 2
+              : null,
           description: descriptionController.text.trim().isEmpty
               ? null
               : descriptionController.text.trim(),
@@ -400,6 +412,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
                 child: Icon(
                   bookingType == 'Group'
                       ? Icons.groups_2_outlined
+                      : bookingType == 'Couple'
+                      ? Icons.favorite_border_rounded
                       : Icons.design_services_outlined,
                   color: tanzeemGreen,
                   size: 25,
@@ -426,6 +440,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
                     Text(
                       bookingType == 'Group'
                           ? 'Group service'
+                          : bookingType == 'Couple'
+                          ? 'Couple service'
                           : 'Individual service',
                       style: const TextStyle(color: tanzeemMuted, fontSize: 12),
                     ),
@@ -507,6 +523,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
                   decoration: inputDecoration(
                     label: bookingType == 'Group'
                         ? 'Price / person (\$)'
+                        : bookingType == 'Couple'
+                        ? 'Price / couple (\$)'
                         : 'Price (\$)',
                     icon: Icons.payments_outlined,
                   ),
@@ -528,22 +546,41 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
 
           const SizedBox(height: 10),
 
-          Row(
+          Column(
             children: [
-              buildBookingTypeOption(
-                title: 'Individual',
-                subtitle: 'One customer per booking',
-                icon: Icons.person_outline_rounded,
-                value: 'Individual',
+              Row(
+                children: [
+                  buildBookingTypeOption(
+                    title: 'Individual',
+                    subtitle: 'One customer per booking',
+                    icon: Icons.person_outline_rounded,
+                    value: 'Individual',
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  buildBookingTypeOption(
+                    title: 'Group',
+                    subtitle: 'Multiple participants',
+                    icon: Icons.groups_2_outlined,
+                    value: 'Group',
+                  ),
+                ],
               ),
 
-              const SizedBox(width: 10),
+              const SizedBox(height: 10),
 
-              buildBookingTypeOption(
-                title: 'Group',
-                subtitle: 'Multiple participants',
-                icon: Icons.groups_2_outlined,
-                value: 'Group',
+              Row(
+                children: [
+                  buildBookingTypeOption(
+                    title: 'Couple',
+                    subtitle: 'Two people, one fixed price',
+                    icon: Icons.favorite_border_rounded,
+                    value: 'Couple',
+                  ),
+
+                  const Spacer(),
+                ],
               ),
             ],
           ),
@@ -582,6 +619,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
                   child: Icon(
                     bookingType == 'Group'
                         ? Icons.groups_2_outlined
+                        : bookingType == 'Couple'
+                        ? Icons.favorite_border_rounded
                         : Icons.person_outline_rounded,
                     color: Colors.white,
                   ),
@@ -596,6 +635,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
                       Text(
                         bookingType == 'Group'
                             ? 'Group service'
+                            : bookingType == 'Couple'
+                            ? 'Couple service'
                             : 'Individual service',
                         style: const TextStyle(
                           color: Colors.white,
@@ -607,7 +648,9 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
 
                       Text(
                         bookingType == 'Group'
-                            ? 'Customers book a spot in this service.'
+                            ? 'Customers choose how many participants are joining.'
+                            : bookingType == 'Couple'
+                            ? 'Each booking is for exactly 2 people at one fixed price.'
                             : 'Each booking is for one customer.',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.65),

@@ -404,6 +404,15 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                   title: 'Time',
                   value: time,
                 ),
+                if (appointment.participantCount > 1) ...[
+                  const SizedBox(height: 16),
+
+                  buildInfoRow(
+                    icon: Icons.groups_outlined,
+                    title: 'Participants',
+                    value: '${appointment.participantCount} people',
+                  ),
+                ],
               ],
             ),
           ),
@@ -439,8 +448,12 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                       color: tanzeemMint,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.spa_outlined,
+                    child: Icon(
+                      service.bookingType == 'Group'
+                          ? Icons.groups_2_outlined
+                          : service.bookingType == 'Couple'
+                          ? Icons.favorite_border_rounded
+                          : Icons.spa_outlined,
                       color: tanzeemGreen,
                       size: 20,
                     ),

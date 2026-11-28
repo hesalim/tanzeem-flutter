@@ -122,7 +122,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   name: service['name'],
                   duration: service['duration_minutes'],
                   price: double.parse(service['price'].toString()),
-                  bookingType: 'Individual',
+                  bookingType: service['booking_type'] == 'INDIVIDUAL'
+                      ? 'Individual'
+                      : service['booking_type'] == 'GROUP'
+                      ? 'Group'
+                      : 'Couple',
+                  capacity: service['max_participants'],
                 );
               }).toList();
 
@@ -163,6 +168,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
             services: appointmentServices,
             dateTime: DateTime.parse(item['start_at']),
             notes: item['notes'],
+
+            participantCount:
+                int.tryParse(item['participant_count']?.toString() ?? '1') ?? 1,
+
+            backendTotalPrice: double.tryParse(
+              item['total_price']?.toString() ?? '',
+            ),
+
             status: status,
           );
         }).toList();
@@ -594,6 +607,30 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               fontSize: 12,
                             ),
                           ),
+                          if (appointment.participantCount > 1) ...[
+                            const SizedBox(height: 4),
+
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.groups_outlined,
+                                  size: 14,
+                                  color: tanzeemMuted,
+                                ),
+
+                                const SizedBox(width: 4),
+
+                                Text(
+                                  '${appointment.participantCount} participants',
+                                  style: const TextStyle(
+                                    color: tanzeemMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
 
                           if (isOwner) ...[
                             const SizedBox(height: 6),

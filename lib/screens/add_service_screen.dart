@@ -227,9 +227,17 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
 
           'price': price,
 
-          'booking_type': bookingType == 'Individual' ? 'INDIVIDUAL' : 'GROUP',
+          'booking_type': bookingType == 'Individual'
+              ? 'INDIVIDUAL'
+              : bookingType == 'Group'
+              ? 'GROUP'
+              : 'COUPLE',
 
-          'max_participants': bookingType == 'Group' ? capacity : null,
+          'max_participants': bookingType == 'Group'
+              ? capacity
+              : bookingType == 'Couple'
+              ? 2
+              : null,
         }),
       );
 
@@ -246,7 +254,11 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
           duration: duration,
           price: price,
           bookingType: bookingType,
-          capacity: capacity,
+          capacity: bookingType == 'Group'
+              ? capacity
+              : bookingType == 'Couple'
+              ? 2
+              : null,
           description: descriptionController.text.trim().isEmpty
               ? null
               : descriptionController.text.trim(),
@@ -417,6 +429,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   decoration: inputDecoration(
                     label: bookingType == 'Group'
                         ? 'Price / person (\$)'
+                        : bookingType == 'Couple'
+                        ? 'Price / couple (\$)'
                         : 'Price (\$)',
                     icon: Icons.payments_outlined,
                   ),
@@ -438,22 +452,41 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
 
           const SizedBox(height: 10),
 
-          Row(
+          Column(
             children: [
-              buildBookingTypeOption(
-                title: 'Individual',
-                subtitle: 'One customer per booking',
-                icon: Icons.person_outline_rounded,
-                value: 'Individual',
+              Row(
+                children: [
+                  buildBookingTypeOption(
+                    title: 'Individual',
+                    subtitle: 'One customer per booking',
+                    icon: Icons.person_outline_rounded,
+                    value: 'Individual',
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  buildBookingTypeOption(
+                    title: 'Group',
+                    subtitle: 'Multiple participants',
+                    icon: Icons.groups_2_outlined,
+                    value: 'Group',
+                  ),
+                ],
               ),
 
-              const SizedBox(width: 10),
+              const SizedBox(height: 10),
 
-              buildBookingTypeOption(
-                title: 'Group',
-                subtitle: 'Multiple participants',
-                icon: Icons.groups_2_outlined,
-                value: 'Group',
+              Row(
+                children: [
+                  buildBookingTypeOption(
+                    title: 'Couple',
+                    subtitle: 'Two people, one fixed price',
+                    icon: Icons.favorite_border_rounded,
+                    value: 'Couple',
+                  ),
+
+                  const Spacer(),
+                ],
               ),
             ],
           ),
@@ -499,8 +532,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   child: Icon(
                     bookingType == 'Group'
                         ? Icons.groups_2_outlined
+                        : bookingType == 'Couple'
+                        ? Icons.favorite_border_rounded
                         : Icons.person_outline_rounded,
-
                     color: Colors.white,
                   ),
                 ),
@@ -515,6 +549,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                       Text(
                         bookingType == 'Group'
                             ? 'Group service'
+                            : bookingType == 'Couple'
+                            ? 'Couple service'
                             : 'Individual service',
 
                         style: const TextStyle(
@@ -527,7 +563,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
 
                       Text(
                         bookingType == 'Group'
-                            ? 'Customers book a spot in this service.'
+                            ? 'Customers choose how many participants are joining.'
+                            : bookingType == 'Couple'
+                            ? 'Each booking is for exactly 2 people at one fixed price.'
                             : 'Each booking is for one customer.',
 
                         style: TextStyle(

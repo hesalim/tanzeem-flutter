@@ -81,7 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   name: service['name'],
                   duration: service['duration_minutes'],
                   price: double.parse(service['price'].toString()),
-                  bookingType: 'Individual',
+                  bookingType: service['booking_type'] == 'INDIVIDUAL'
+                      ? 'Individual'
+                      : service['booking_type'] == 'GROUP'
+                      ? 'Group'
+                      : 'Couple',
+                  capacity: service['max_participants'],
                 );
               }).toList();
 
@@ -106,6 +111,11 @@ class _HomeScreenState extends State<HomeScreen> {
             services: appointmentServices,
             dateTime: DateTime.parse(item['start_at']),
             notes: item['notes'],
+            participantCount:
+                int.tryParse(item['participant_count']?.toString() ?? '1') ?? 1,
+            backendTotalPrice: double.tryParse(
+              item['total_price']?.toString() ?? '',
+            ),
             status: status,
           );
         }).toList();
@@ -405,11 +415,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 4),
 
-                Text(
-                  serviceNames,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: tanzeemMuted),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          serviceNames,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: tanzeemMuted,
+                          ),
+                        ),
+
+                        if (appointment.participantCount > 1) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${appointment.participantCount} participants',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: tanzeemMuted,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
