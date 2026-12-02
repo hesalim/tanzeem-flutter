@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'events_screen.dart';
 import '../auth/auth_session.dart';
 import '../models/service.dart';
 import 'business_profile_screen.dart';
@@ -7,6 +8,7 @@ import 'login_screen.dart';
 import 'my_profile_screen.dart';
 import 'services_screen.dart';
 import 'staff_screen.dart';
+import '../network/api_client.dart';
 
 class MoreScreen extends StatelessWidget {
   final List<Service> services;
@@ -114,7 +116,12 @@ class MoreScreen extends StatelessWidget {
       return;
     }
 
-    await AuthSession.clear();
+    try {
+      await ApiClient.logout();
+    } catch (_) {
+      // Local session is cleared even if
+      // the server cannot be reached.
+    }
 
     if (!context.mounted) {
       return;
@@ -180,7 +187,21 @@ class MoreScreen extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 10),
 
+              buildMenuItem(
+                icon: Icons.event_outlined,
+                title: 'Events',
+                subtitle: 'Manage events, workshops and registrations',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const EventsScreen(),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 10),
 
               buildMenuItem(

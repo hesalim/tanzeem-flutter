@@ -4,9 +4,8 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
 
 import '../models/expense.dart';
 
@@ -94,7 +93,7 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
           '${selectedDate.month.toString().padLeft(2, '0')}-'
           '${selectedDate.day.toString().padLeft(2, '0')}';
 
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/expenses/${widget.expense.id}'),
         headers: {
           'Content-Type': 'application/json',
@@ -190,7 +189,7 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/expenses/${widget.expense.id}'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

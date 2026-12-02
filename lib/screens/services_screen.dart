@@ -4,10 +4,9 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../utils/currency_formatter.dart';
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
 
 import '../models/service.dart';
 import 'add_service_screen.dart';
@@ -40,7 +39,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   Future<void> loadServices() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/services'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -60,9 +59,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 name: item['name'],
                 duration: item['duration_minutes'],
                 price: double.parse(item['price'].toString()),
+
+                requiresDeposit:
+                    item['requires_deposit'] == true ||
+                    item['requires_deposit'].toString() == '1',
+
+                depositAmount:
+                    double.tryParse(item['deposit_amount'].toString()) ?? 0.0,
+
                 bookingType: item['booking_type'] == 'INDIVIDUAL'
                     ? 'Individual'
+                    : item['booking_type'] == 'COUPLE'
+                    ? 'Couple'
                     : 'Group',
+
                 capacity: item['max_participants'],
                 description: item['description'],
               ),
@@ -268,7 +278,31 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       ],
                     ),
                   ],
+                  if (service.requiresDeposit) ...[
+                    const SizedBox(height: 8),
 
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          size: 15,
+                          color: tanzeemGreen,
+                        ),
+
+                        const SizedBox(width: 4),
+
+                        Text(
+                          'Deposit: ${CurrencyFormatter.usd(service.depositAmount)}'
+                          '${service.bookingType == 'Group' ? ' / person' : ''}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: tanzeemGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (service.description != null &&
                       service.description!.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),

@@ -62,6 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         await AuthSession.saveSession(
           newToken: data['token'],
+          newRefreshToken: data['refreshToken'],
           newUserId: data['user']['id'],
           newBusinessId: data['user']['businessId'],
           newStaffId: data['user']['staffId'],

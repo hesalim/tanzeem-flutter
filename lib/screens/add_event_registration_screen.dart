@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
 import '../auth/auth_session.dart';
 import '../config/api_config.dart';
 import '../models/event.dart';
+import '../network/api_client.dart';
 
 class AddEventRegistrationScreen extends StatefulWidget {
   final Event event;
@@ -35,6 +35,46 @@ class _AddEventRegistrationScreenState
 
   bool isLoadingCustomers = true;
 
+  @override
+  void initState() {
+    super.initState();
+    loadCustomers();
+  }
+
+  Future<void> loadCustomers() async {
+    try {
+      final response = await ApiClient.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/customers'),
+        headers: {'Authorization': 'Bearer ${AuthSession.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+
+        if (!mounted) return;
+
+        setState(() {
+          customers.clear();
+          customers.addAll(data.cast<Map<String, dynamic>>());
+        });
+      } else {
+        throw Exception('Failed to load customers');
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to load customers')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoadingCustomers = false;
+        });
+      }
+    }
+  }
+
   Future<void> saveRegistration() async {
     final participantCount = int.tryParse(
       participantCountController.text.trim(),
@@ -59,7 +99,7 @@ class _AddEventRegistrationScreenState
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/events/${widget.event.id}/registrations',
         ),
@@ -164,18 +204,32 @@ class _AddEventRegistrationScreenState
 
           DropdownButtonFormField<int>(
             value: selectedCustomerId,
-            decoration: decoration('Customer'),
+            isExpanded: true,
+            decoration: decoration(
+              isLoadingCustomers ? 'Loading customers...' : 'Customer',
+            ),
             items: customers.map((customer) {
+              final firstName = customer['first_name'] ?? '';
+              final lastName = customer['last_name'] ?? '';
+              final phone = customer['phone']?.toString() ?? '';
+
+              final fullName = '$firstName $lastName'.trim();
+
               return DropdownMenuItem<int>(
                 value: customer['id'],
-                child: Text(customer['name'].toString()),
+                child: Text(
+                  phone.isEmpty ? fullName : '$fullName - $phone',
+                  overflow: TextOverflow.ellipsis,
+                ),
               );
             }).toList(),
-            onChanged: (value) {
-              setState(() {
-                selectedCustomerId = value;
-              });
-            },
+            onChanged: isLoadingCustomers
+                ? null
+                : (value) {
+                    setState(() {
+                      selectedCustomerId = value;
+                    });
+                  },
           ),
 
           const SizedBox(height: 14),

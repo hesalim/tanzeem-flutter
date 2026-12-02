@@ -1,10 +1,14 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
+
+import 'dart:convert';
 
 class AuthSession {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   static String? token;
-
+  static String? refreshToken;
+  static final ValueNotifier<bool> sessionExpired = ValueNotifier<bool>(false);
   static int? userId;
   static int? businessId;
   static int? staffId;
@@ -18,6 +22,7 @@ class AuthSession {
 
   static Future<void> saveSession({
     required String newToken,
+    String? newRefreshToken,
     int? newUserId,
     int? newBusinessId,
     int? newStaffId,
@@ -27,6 +32,10 @@ class AuthSession {
     String? newRole,
   }) async {
     token = newToken;
+    sessionExpired.value = false;
+    if (newRefreshToken != null) {
+      refreshToken = newRefreshToken;
+    }
 
     userId = newUserId;
     businessId = newBusinessId;
@@ -38,7 +47,9 @@ class AuthSession {
     role = newRole;
 
     await _storage.write(key: 'token', value: newToken);
-
+    if (newRefreshToken != null) {
+      await _storage.write(key: 'refreshToken', value: newRefreshToken);
+    }
     await _storage.write(key: 'userId', value: newUserId?.toString());
 
     await _storage.write(key: 'businessId', value: newBusinessId?.toString());
@@ -54,8 +65,43 @@ class AuthSession {
     await _storage.write(key: 'role', value: newRole);
   }
 
+  static bool get isAccessTokenExpired {
+    final currentToken = token;
+
+    if (currentToken == null) return true;
+
+    try {
+      final parts = currentToken.split('.');
+
+      if (parts.length != 3) return true;
+
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
+
+      final data = jsonDecode(payload);
+
+      final exp = data['exp'];
+
+      if (exp is! num) return true;
+
+      final expiryDate = DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+        isUtc: true,
+      );
+
+      return !expiryDate.isAfter(
+        DateTime.now().toUtc().add(const Duration(seconds: 30)),
+      );
+    } catch (_) {
+      return true;
+    }
+  }
+
   static Future<bool> restoreSession() async {
     token = await _storage.read(key: 'token');
+
+    refreshToken = await _storage.read(key: 'refreshToken');
 
     if (token == null) {
       return false;
@@ -86,9 +132,15 @@ class AuthSession {
     return true;
   }
 
+  static Future<void> expireSession() async {
+    await clear();
+
+    sessionExpired.value = true;
+  }
+
   static Future<void> clear() async {
     token = null;
-
+    refreshToken = null;
     userId = null;
     businessId = null;
     staffId = null;

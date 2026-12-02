@@ -5,8 +5,7 @@ import '../auth/auth_session.dart';
 import 'dart:convert';
 
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import '../models/appointment.dart';
 import '../models/client.dart';
@@ -58,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> loadAppointments() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/appointments'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

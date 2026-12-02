@@ -3,8 +3,8 @@ import 'dart:convert';
 import '../config/api_config.dart';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../widgets/tanzeem_phone_field.dart';
 import '../auth/auth_session.dart';
 
@@ -53,7 +53,7 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
 
   Future<void> loadServices() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/services'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -171,7 +171,7 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
 
     try {
       // STEP 1 — Create the staff record
-      final staffResponse = await http.post(
+      final staffResponse = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/staff'),
         headers: {
           'Content-Type': 'application/json',
@@ -210,7 +210,7 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
       final int staffId = int.parse(rawStaffId.toString());
 
       // STEP 2 — Assign services
-      final servicesResponse = await http.put(
+      final servicesResponse = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/staff-services'),
         headers: {
           'Content-Type': 'application/json',
@@ -236,7 +236,7 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
       }
 
       // STEP 3 — Create login account
-      final accountResponse = await http.post(
+      final accountResponse = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/staff-account'),
         headers: {
           'Content-Type': 'application/json',

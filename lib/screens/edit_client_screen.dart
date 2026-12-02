@@ -5,9 +5,8 @@ import '../config/api_config.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../widgets/tanzeem_phone_field.dart';
-
-import 'package:http/http.dart' as http;
 
 import '../models/client.dart';
 
@@ -78,7 +77,7 @@ class _EditClientScreenState extends State<EditClientScreen> {
     });
 
     try {
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/customers/${widget.client.id}'),
         headers: {
           'Content-Type': 'application/json',
@@ -180,7 +179,7 @@ class _EditClientScreenState extends State<EditClientScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/customers/${widget.client.id}'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

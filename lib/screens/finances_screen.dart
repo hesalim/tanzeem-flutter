@@ -4,10 +4,9 @@ import '../utils/currency_formatter.dart';
 import '../auth/auth_session.dart';
 import 'edit_expense_screen.dart';
 import '../config/api_config.dart';
+import '../network/api_client.dart';
 
 import 'dart:convert';
-
-import 'package:http/http.dart' as http;
 
 import '../models/expense.dart';
 import 'add_expense_screen.dart';
@@ -48,11 +47,11 @@ class _FinancesScreenState extends State<FinancesScreen> {
   Future<void> loadFinances() async {
     try {
       final responses = await Future.wait([
-        http.get(
+        ApiClient.get(
           Uri.parse('${ApiConfig.baseUrl}/api/finances?period=$selectedPeriod'),
           headers: {'Authorization': 'Bearer ${AuthSession.token}'},
         ),
-        http.get(
+        ApiClient.get(
           Uri.parse('${ApiConfig.baseUrl}/api/expenses?period=$selectedPeriod'),
           headers: {'Authorization': 'Bearer ${AuthSession.token}'},
         ),

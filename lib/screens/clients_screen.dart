@@ -4,9 +4,8 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
 
 import '../models/client.dart';
 import 'add_client_screen.dart';
@@ -42,7 +41,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   Future<void> loadCustomers() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/customers'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

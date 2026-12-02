@@ -5,9 +5,8 @@ import '../utils/currency_formatter.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
 
 import '../models/staff.dart';
 import '../models/appointment.dart';
@@ -67,7 +66,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> loadStaff() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/staff'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -96,7 +95,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> loadAppointments() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/appointments'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

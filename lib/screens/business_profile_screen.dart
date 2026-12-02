@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
 import '../widgets/tanzeem_phone_field.dart';
 import '../config/api_config.dart';
 import 'business_hours_screen.dart';
 import '../auth/auth_session.dart';
-
-import 'package:http/http.dart' as http;
 
 class BusinessProfileScreen extends StatefulWidget {
   const BusinessProfileScreen({super.key});
@@ -49,7 +48,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
 
   Future<void> loadBusiness() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/business'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -106,7 +105,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
     });
 
     try {
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/business'),
         headers: {
           'Content-Type': 'application/json',

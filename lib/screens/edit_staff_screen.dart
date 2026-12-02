@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../widgets/tanzeem_phone_field.dart';
 import '../config/api_config.dart';
 import 'staff_time_off_screen.dart';
@@ -67,12 +67,12 @@ class _EditStaffScreenState extends State<EditStaffScreen> {
 
   Future<void> loadServices() async {
     try {
-      final allServicesResponse = await http.get(
+      final allServicesResponse = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/services'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
 
-      final assignedServicesResponse = await http.get(
+      final assignedServicesResponse = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/staff-services?staffId=${widget.staff.id}',
         ),
@@ -271,7 +271,7 @@ class _EditStaffScreenState extends State<EditStaffScreen> {
 
     try {
       // 1. Update team member details
-      final staffResponse = await http.put(
+      final staffResponse = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/staff/${widget.staff.id}'),
         headers: {
           'Content-Type': 'application/json',
@@ -296,7 +296,7 @@ class _EditStaffScreenState extends State<EditStaffScreen> {
       }
 
       // 2. Update assigned services
-      final servicesResponse = await http.put(
+      final servicesResponse = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/staff-services'),
         headers: {
           'Content-Type': 'application/json',
@@ -373,7 +373,7 @@ class _EditStaffScreenState extends State<EditStaffScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/staff/${widget.staff.id}'),
         headers: {
           'Content-Type': 'application/json',

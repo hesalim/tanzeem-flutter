@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../auth/auth_session.dart';
 import '../config/api_config.dart';
 import '../models/event.dart';
+import 'add_event_screen.dart';
+import 'add_event_registration_screen.dart';
 
 class EventDetailsScreen extends StatefulWidget {
   final Event event;
@@ -24,6 +26,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   static const Color tanzeemMuted = Color(0xFF6F7D77);
 
   bool isLoading = true;
+  bool get isOwner => AuthSession.role == 'OWNER';
 
   int capacity = 0;
   int bookedParticipants = 0;
@@ -37,9 +40,306 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     loadRegistrations();
   }
 
+  Future<void> deleteEvent() async {
+    if (isLoading ||
+        registrations.isNotEmpty ||
+        widget.event.status == 'COMPLETED') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This event cannot be deleted. Cancel it instead.'),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Event'),
+        content: const Text('Are you sure you want to delete this event?'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Color(0xFFC53B3B)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final response = await ApiClient.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/events/${widget.event.id}'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthSession.token}',
+        },
+        body: jsonEncode({}),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        Navigator.pop(context, true);
+      } else {
+        final data = jsonDecode(response.body);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'] ?? 'Failed to delete event')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not connect to the server')),
+      );
+    }
+  }
+
+  Future<void> editRegistration(dynamic registration) async {
+    final registrationId = int.parse(registration['id'].toString());
+
+    final participantController = TextEditingController(
+      text: registration['participant_count'].toString(),
+    );
+
+    final notesController = TextEditingController(
+      text: registration['notes']?.toString() ?? '',
+    );
+
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) {
+        String? errorMessage;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Edit Registration'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: participantController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Number of participants',
+                        errorText: errorMessage,
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    TextField(
+                      controller: notesController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(labelText: 'Notes'),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final count = int.tryParse(
+                      participantController.text.trim(),
+                    );
+
+                    if (count == null || count <= 0) {
+                      setDialogState(() {
+                        errorMessage = 'Enter a valid participant count';
+                      });
+                      return;
+                    }
+
+                    Navigator.pop(dialogContext, {
+                      'participantCount': count,
+                      'notes': notesController.text.trim(),
+                    });
+                  },
+                  child: const Text('Save Changes'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    // Dispose after the dialog's exit animation.
+    Future.delayed(const Duration(milliseconds: 500), () {
+      participantController.dispose();
+      notesController.dispose();
+    });
+
+    if (result == null || !mounted) return;
+
+    try {
+      final response = await ApiClient.put(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/events/'
+          '${widget.event.id}/registrations/'
+          '$registrationId',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthSession.token}',
+        },
+        body: jsonEncode(result),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        await loadRegistrations();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registration updated successfully')),
+        );
+      } else {
+        final data = jsonDecode(response.body);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message'] ?? 'Failed to update registration'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not connect to the server')),
+      );
+    }
+  }
+
+  Future<void> cancelRegistration(int registrationId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel Registration'),
+        content: const Text(
+          'Are you sure you want to cancel this registration? '
+          'The reserved spots will become available again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Back'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text(
+              'Cancel Registration',
+              style: TextStyle(color: Color(0xFFC53B3B)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final response = await ApiClient.patch(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/events/'
+          '${widget.event.id}/registrations/'
+          '$registrationId',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${AuthSession.token}',
+        },
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        await loadRegistrations();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registration cancelled successfully')),
+        );
+      } else {
+        final data = jsonDecode(response.body);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message'] ?? 'Failed to cancel registration'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not connect to the server')),
+      );
+    }
+  }
+
+  Future<void> addRegistration() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEventRegistrationScreen(event: widget.event),
+      ),
+    );
+
+    if (result == true && mounted) {
+      await loadRegistrations();
+    }
+  }
+
+  Future<void> editEvent() async {
+    final updatedEvent = await Navigator.push<Event>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEventScreen(
+          event: widget.event,
+          bookedParticipants: bookedParticipants,
+        ),
+      ),
+    );
+
+    if (updatedEvent != null && mounted) {
+      Navigator.pop(context, updatedEvent);
+    }
+  }
+
   Future<void> loadRegistrations() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/events/${widget.event.id}/registrations',
         ),
@@ -138,6 +438,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   Widget buildRegistration(dynamic registration) {
+    final registrationId = int.parse(registration['id'].toString());
     final firstName = registration['first_name']?.toString() ?? '';
 
     final lastName = registration['last_name']?.toString() ?? '';
@@ -204,6 +505,44 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
+          if (isOwner && widget.event.status != 'COMPLETED')
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, color: tanzeemMuted),
+              onSelected: (value) {
+                if (value == 'edit') {
+                  editRegistration(registration);
+                } else if (value == 'cancel') {
+                  cancelRegistration(registrationId);
+                }
+              },
+              itemBuilder: (context) => [
+                if (widget.event.status == 'PUBLISHED' &&
+                    widget.event.endAt.isAfter(DateTime.now()))
+                  const PopupMenuItem<String>(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 10),
+                        Text('Edit Registration'),
+                      ],
+                    ),
+                  ),
+                const PopupMenuItem<String>(
+                  value: 'cancel',
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel_outlined, color: Color(0xFFC53B3B)),
+                      SizedBox(width: 10),
+                      Text(
+                        'Cancel Registration',
+                        style: TextStyle(color: Color(0xFFC53B3B)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -220,6 +559,51 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         backgroundColor: tanzeemBackground,
         surfaceTintColor: tanzeemBackground,
         elevation: 0,
+
+        actions: [
+          if (isOwner)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, color: tanzeemText),
+              onSelected: (value) {
+                if (value == 'edit') {
+                  editEvent();
+                } else if (value == 'delete') {
+                  deleteEvent();
+                }
+              },
+              itemBuilder: (context) => [
+                if (!isLoading &&
+                    widget.event.status != 'CANCELLED' &&
+                    widget.event.status != 'COMPLETED')
+                  const PopupMenuItem<String>(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 12),
+                        Text('Edit Event'),
+                      ],
+                    ),
+                  ),
+                if (!isLoading &&
+                    registrations.isEmpty &&
+                    widget.event.status != 'COMPLETED')
+                  const PopupMenuItem<String>(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline, color: Color(0xFFC53B3B)),
+                        SizedBox(width: 12),
+                        Text(
+                          'Delete Event',
+                          style: TextStyle(color: Color(0xFFC53B3B)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
 
         title: const Text(
           'Event Details',
@@ -337,10 +721,18 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     ),
                   ),
 
-                  Text(
-                    '${registrations.length}',
-                    style: const TextStyle(color: tanzeemMuted),
-                  ),
+                  if (isOwner &&
+                      event.status == 'PUBLISHED' &&
+                      event.endAt.isAfter(DateTime.now()) &&
+                      remainingSpots > 0)
+                    TextButton.icon(
+                      onPressed: addRegistration,
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Add'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: tanzeemGreen,
+                      ),
+                    ),
                 ],
               ),
 

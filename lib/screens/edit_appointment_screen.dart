@@ -6,8 +6,7 @@ import 'dart:convert';
 
 import '../config/api_config.dart';
 import '../utils/currency_formatter.dart';
-
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import '../models/appointment.dart';
 import '../models/client.dart';
@@ -133,7 +132,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
   }
 
   Future<void> loadStaff() async {
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/staff'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -156,7 +155,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
       return;
     }
 
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/appointments'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -204,7 +203,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
     if (staff.isOwner) {
       availableServices.addAll(widget.services);
     } else {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/staff-services?staffId=${staff.id}',
         ),
@@ -328,7 +327,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
 
       final appointmentId = widget.appointment.id;
 
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/slots'
           '?date=$date'
@@ -765,7 +764,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
     });
 
     try {
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/appointments/${widget.appointment.id}',
         ),

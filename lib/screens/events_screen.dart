@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../auth/auth_session.dart';
 import '../config/api_config.dart';
 import '../models/event.dart';
@@ -37,7 +37,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> loadEvents() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/events'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

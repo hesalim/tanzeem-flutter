@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../config/api_config.dart';
 import '../auth/auth_session.dart';
+import '../network/api_client.dart';
 
 import 'dart:convert';
-
-import 'package:http/http.dart' as http;
 
 import '../models/expense.dart';
 
@@ -66,7 +65,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           '${selectedDate.month.toString().padLeft(2, '0')}-'
           '${selectedDate.day.toString().padLeft(2, '0')}';
 
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/expenses'),
         headers: {
           'Content-Type': 'application/json',

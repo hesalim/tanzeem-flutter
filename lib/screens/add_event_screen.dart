@@ -1,14 +1,17 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../auth/auth_session.dart';
 import '../config/api_config.dart';
 import '../models/event.dart';
 
 class AddEventScreen extends StatefulWidget {
-  const AddEventScreen({super.key});
+  final Event? event;
+  final int bookedParticipants;
+
+  const AddEventScreen({super.key, this.event, this.bookedParticipants = 0});
 
   @override
   State<AddEventScreen> createState() => _AddEventScreenState();
@@ -34,15 +37,89 @@ class _AddEventScreenState extends State<AddEventScreen> {
 
   bool isSaving = false;
 
+  bool get isEditing => widget.event != null;
+
+  List<String> get availableStatuses {
+    if (!isEditing) {
+      return ['DRAFT', 'PUBLISHED'];
+    }
+
+    switch (widget.event!.status) {
+      case 'DRAFT':
+        return ['DRAFT', 'PUBLISHED'];
+
+      case 'PUBLISHED':
+        return [
+          'PUBLISHED',
+
+          if (widget.bookedParticipants == 0) 'DRAFT',
+
+          'CANCELLED',
+
+          if (!widget.event!.endAt.isAfter(DateTime.now())) 'COMPLETED',
+        ];
+
+      case 'CANCELLED':
+        return ['CANCELLED'];
+
+      case 'COMPLETED':
+        return ['COMPLETED'];
+
+      default:
+        return ['DRAFT'];
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    final event = widget.event;
+
+    if (event != null) {
+      nameController.text = event.name;
+
+      descriptionController.text = event.description ?? '';
+
+      locationController.text = event.location ?? '';
+
+      capacityController.text = event.capacity.toString();
+
+      priceController.text = event.price.toStringAsFixed(2);
+
+      selectedDate = event.startAt;
+
+      startTime = TimeOfDay.fromDateTime(event.startAt);
+
+      endTime = TimeOfDay.fromDateTime(event.endAt);
+
+      status = event.status;
+    }
+  }
+
   Future<void> selectDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+
+    final initialDate = DateUtils.dateOnly(selectedDate ?? today);
+
+    final firstDate = isEditing && initialDate.isBefore(today)
+        ? initialDate
+        : today;
+
+    final defaultLastDate = today.add(const Duration(days: 730));
+
+    final lastDate = initialDate.isAfter(defaultLastDate)
+        ? initialDate
+        : defaultLastDate;
+
     final date = await showDatePicker(
       context: context,
-      initialDate: selectedDate ?? DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
 
-    if (date == null) return;
+    if (date == null || !mounted) return;
 
     setState(() {
       selectedDate = date;
@@ -113,39 +190,79 @@ class _AddEventScreenState extends State<AddEventScreen> {
 
       return;
     }
+    if (isEditing && status == 'CANCELLED') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Cancel Event'),
+          content: const Text(
+            'Cancelling this event will cancel all existing '
+            'registrations. This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Back'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text(
+                'Cancel Event',
+                style: TextStyle(color: Color(0xFFC53B3B)),
+              ),
+            ),
+          ],
+        ),
+      );
 
+      if (confirmed != true || !mounted) return;
+    }
     setState(() {
       isSaving = true;
     });
 
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/api/events'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${AuthSession.token}',
-        },
-        body: jsonEncode({
-          'name': nameController.text.trim(),
-          'description': descriptionController.text.trim().isEmpty
-              ? null
-              : descriptionController.text.trim(),
-          'startAt': startAt.toIso8601String(),
-          'endAt': endAt.toIso8601String(),
-          'location': locationController.text.trim().isEmpty
-              ? null
-              : locationController.text.trim(),
-          'capacity': capacity,
-          'price': price,
-          'status': status,
-        }),
+      final url = Uri.parse(
+        isEditing
+            ? '${ApiConfig.baseUrl}/api/events/${widget.event!.id}'
+            : '${ApiConfig.baseUrl}/api/events',
       );
 
-      if (response.statusCode == 201) {
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${AuthSession.token}',
+      };
+
+      final body = jsonEncode({
+        'name': nameController.text.trim(),
+        'description': descriptionController.text.trim().isEmpty
+            ? null
+            : descriptionController.text.trim(),
+        'startAt': startAt.toIso8601String(),
+        'endAt': endAt.toIso8601String(),
+        'location': locationController.text.trim().isEmpty
+            ? null
+            : locationController.text.trim(),
+        'capacity': capacity,
+        'price': price,
+        'status': status,
+      });
+
+      final response = isEditing
+          ? await ApiClient.put(url, headers: headers, body: body)
+          : await ApiClient.post(url, headers: headers, body: body);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
         final data = jsonDecode(response.body);
 
         final event = Event(
-          id: int.parse(data['eventId'].toString()),
+          id: isEditing
+              ? widget.event!.id
+              : int.parse(data['eventId'].toString()),
           name: nameController.text.trim(),
           description: descriptionController.text.trim().isEmpty
               ? null
@@ -194,6 +311,17 @@ class _AddEventScreenState extends State<AddEventScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    nameController.dispose();
+    descriptionController.dispose();
+    locationController.dispose();
+    capacityController.dispose();
+    priceController.dispose();
+
+    super.dispose();
+  }
+
   InputDecoration decoration(String label) {
     return InputDecoration(
       labelText: label,
@@ -224,9 +352,12 @@ class _AddEventScreenState extends State<AddEventScreen> {
         backgroundColor: tanzeemBackground,
         surfaceTintColor: tanzeemBackground,
         elevation: 0,
-        title: const Text(
-          'Add Event',
-          style: TextStyle(color: tanzeemText, fontWeight: FontWeight.w700),
+        title: Text(
+          isEditing ? 'Edit Event' : 'Add Event',
+          style: const TextStyle(
+            color: tanzeemText,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
 
@@ -344,10 +475,19 @@ class _AddEventScreenState extends State<AddEventScreen> {
           DropdownButtonFormField<String>(
             value: status,
             decoration: decoration('Status'),
-            items: const [
-              DropdownMenuItem(value: 'DRAFT', child: Text('Draft')),
-              DropdownMenuItem(value: 'PUBLISHED', child: Text('Published')),
-            ],
+            items: availableStatuses.map((value) {
+              final labels = {
+                'DRAFT': 'Draft',
+                'PUBLISHED': 'Published',
+                'CANCELLED': 'Cancelled',
+                'COMPLETED': 'Completed',
+              };
+
+              return DropdownMenuItem<String>(
+                value: value,
+                child: Text(labels[value] ?? value),
+              );
+            }).toList(),
             onChanged: (value) {
               if (value == null) return;
 
@@ -380,9 +520,9 @@ class _AddEventScreenState extends State<AddEventScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text(
-                      'Create Event',
-                      style: TextStyle(
+                  : Text(
+                      isEditing ? 'Save Changes' : 'Create Event',
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),

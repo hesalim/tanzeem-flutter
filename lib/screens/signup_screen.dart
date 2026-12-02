@@ -107,6 +107,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
         await AuthSession.saveSession(
           newToken: data['token'],
+          newRefreshToken: data['refreshToken'],
           newUserId: userId,
           newBusinessId: null,
           newStaffId: null,

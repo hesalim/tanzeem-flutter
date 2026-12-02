@@ -7,6 +7,9 @@ class Service {
   final int? capacity;
   final String? description;
 
+  final bool requiresDeposit;
+  final double depositAmount;
+
   Service({
     this.id,
     required this.name,
@@ -15,5 +18,7 @@ class Service {
     required this.bookingType,
     this.capacity,
     this.description,
+    this.requiresDeposit = false,
+    this.depositAmount = 0.0,
   });
 }

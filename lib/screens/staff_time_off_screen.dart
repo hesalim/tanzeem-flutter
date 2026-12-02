@@ -5,6 +5,7 @@ import '../config/api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../auth/auth_session.dart';
 import '../models/staff.dart';
 
@@ -35,7 +36,7 @@ class _StaffTimeOffScreenState extends State<StaffTimeOffScreen> {
 
   Future<void> loadTimeOff() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/staff-time-off?staffId=${widget.staff.id}',
         ),
@@ -245,7 +246,7 @@ class _StaffTimeOffScreenState extends State<StaffTimeOffScreen> {
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/staff-time-off'),
         headers: {
           'Content-Type': 'application/json',
@@ -320,7 +321,7 @@ class _StaffTimeOffScreenState extends State<StaffTimeOffScreen> {
     }
 
     try {
-      final response = await http.delete(
+      final response = await ApiClient.delete(
         Uri.parse('${ApiConfig.baseUrl}/api/staff-time-off?id=$id'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

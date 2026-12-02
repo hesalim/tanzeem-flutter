@@ -3,9 +3,9 @@ import 'dart:convert';
 import '../config/api_config.dart';
 import 'add_staff_screen.dart';
 import 'edit_staff_screen.dart';
+import '../network/api_client.dart';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
 import '../auth/auth_session.dart';
 import '../models/staff.dart';
@@ -37,7 +37,7 @@ class _StaffScreenState extends State<StaffScreen> {
 
   Future<void> loadStaff() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/staff'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );

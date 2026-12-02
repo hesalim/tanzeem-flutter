@@ -6,7 +6,7 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import '../models/appointment.dart';
 import '../models/client.dart';
@@ -98,7 +98,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/appointments/${appointment.id}'),
         headers: {
           'Content-Type': 'application/json',

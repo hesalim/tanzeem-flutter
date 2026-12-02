@@ -5,8 +5,7 @@ import '../auth/auth_session.dart';
 import 'dart:convert';
 
 import '../config/api_config.dart';
-
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import '../models/service.dart';
 
@@ -33,7 +32,9 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
   late TextEditingController priceController;
   late TextEditingController capacityController;
   late TextEditingController descriptionController;
+  late TextEditingController depositController;
 
+  late bool requiresDeposit;
   late String bookingType;
 
   bool isSaving = false;
@@ -62,6 +63,13 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
     );
 
     bookingType = widget.service.bookingType;
+    requiresDeposit = widget.service.requiresDeposit;
+
+    depositController = TextEditingController(
+      text: requiresDeposit
+          ? widget.service.depositAmount.toStringAsFixed(2)
+          : '',
+    );
   }
 
   InputDecoration inputDecoration({
@@ -192,6 +200,10 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
 
     final price = double.tryParse(priceController.text.trim());
 
+    final depositAmount = requiresDeposit
+        ? double.tryParse(depositController.text.trim())
+        : 0.0;
+
     final capacity = bookingType == 'Group'
         ? int.tryParse(capacityController.text.trim())
         : null;
@@ -200,11 +212,26 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
         duration == null ||
         duration <= 0 ||
         price == null ||
+        !price.isFinite ||
         price < 0 ||
         (bookingType == 'Group' && (capacity == null || capacity <= 0))) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please fill all required fields correctly'),
+        ),
+      );
+
+      return;
+    }
+
+    if (depositAmount == null ||
+        !depositAmount.isFinite ||
+        (requiresDeposit && (depositAmount <= 0 || depositAmount > price))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Deposit must be greater than zero and cannot exceed the service price',
+          ),
         ),
       );
 
@@ -224,7 +251,7 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
     });
 
     try {
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/services/${widget.service.id}'),
         headers: {
           'Content-Type': 'application/json',
@@ -237,6 +264,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
               : descriptionController.text.trim(),
           'duration_minutes': duration,
           'price': price,
+          'requires_deposit': requiresDeposit,
+          'deposit_amount': depositAmount,
           'booking_type': bookingType == 'Individual'
               ? 'INDIVIDUAL'
               : bookingType == 'Group'
@@ -256,6 +285,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
           name: nameController.text.trim(),
           duration: duration,
           price: price,
+          requiresDeposit: requiresDeposit,
+          depositAmount: depositAmount,
           bookingType: bookingType,
           capacity: bookingType == 'Group'
               ? capacity
@@ -338,7 +369,7 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/services/${widget.service.id}'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -372,6 +403,17 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    durationController.dispose();
+    priceController.dispose();
+    capacityController.dispose();
+    descriptionController.dispose();
+    depositController.dispose();
+    super.dispose();
   }
 
   @override

@@ -7,6 +7,8 @@ import '../config/api_config.dart';
 
 import 'dart:convert';
 
+import '../network/api_client.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../models/appointment.dart';
@@ -94,7 +96,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   }
 
   Future<void> loadCustomers() async {
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/customers'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -127,7 +129,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   }
 
   Future<void> loadServices() async {
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/services'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -165,7 +167,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   }
 
   Future<void> loadStaff() async {
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/staff'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -192,7 +194,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     selectedServices.clear();
     availableServices.clear();
 
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('${ApiConfig.baseUrl}/api/staff-services?staffId=${staff.id}'),
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -310,7 +312,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     try {
       final date = formatDateForApi(selectedDate!);
 
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/slots'
           '?date=$date'
@@ -390,7 +392,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
       queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
 
-    final response = await http.get(
+    final response = await ApiClient.get(
       uri,
       headers: {'Authorization': 'Bearer ${AuthSession.token}'},
     );
@@ -956,7 +958,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/appointments'),
         headers: {
           'Content-Type': 'application/json',

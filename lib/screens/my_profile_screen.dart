@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../network/api_client.dart';
 import '../widgets/tanzeem_phone_field.dart';
 import '../config/api_config.dart';
 import '../auth/auth_session.dart';
@@ -58,7 +59,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   Future<void> loadProfile() async {
     try {
-      final response = await http.get(
+      final response = await ApiClient.get(
         Uri.parse('${ApiConfig.baseUrl}/api/profile'),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -113,7 +114,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     });
 
     try {
-      final response = await http.put(
+      final response = await ApiClient.put(
         Uri.parse('${ApiConfig.baseUrl}/api/profile'),
         headers: {
           'Content-Type': 'application/json',
@@ -201,7 +202,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     });
 
     try {
-      final response = await http.patch(
+      final response = await ApiClient.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/profile'),
         headers: {
           'Content-Type': 'application/json',

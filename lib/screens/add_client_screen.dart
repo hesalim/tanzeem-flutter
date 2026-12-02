@@ -6,7 +6,7 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import '../models/client.dart';
 
@@ -49,7 +49,7 @@ class _AddClientScreenState extends State<AddClientScreen> {
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/customers'),
         headers: {
           'Content-Type': 'application/json',

@@ -5,8 +5,7 @@ import 'dart:convert';
 import '../config/api_config.dart';
 import '../auth/auth_session.dart';
 import '../widgets/tanzeem_phone_field.dart';
-
-import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
 
 import 'main_screen.dart';
 
@@ -65,7 +64,7 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/setup-business'),
         headers: {
           'Content-Type': 'application/json',
@@ -92,6 +91,7 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
       if (response.statusCode == 201) {
         await AuthSession.saveSession(
           newToken: data['token'],
+          newRefreshToken: AuthSession.refreshToken,
           newUserId: AuthSession.userId,
           newBusinessId: data['businessId'],
           newStaffId: data['staffId'],

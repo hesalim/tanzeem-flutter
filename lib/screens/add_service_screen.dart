@@ -5,8 +5,7 @@ import '../auth/auth_session.dart';
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
+import '../network/api_client.dart';
 import '../models/service.dart';
 
 class AddServiceScreen extends StatefulWidget {
@@ -29,6 +28,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
   final TextEditingController priceController = TextEditingController();
   final TextEditingController capacityController = TextEditingController();
   final TextEditingController descriptionController = TextEditingController();
+  final TextEditingController depositController = TextEditingController();
+
+  bool requiresDeposit = false;
 
   String bookingType = 'Individual';
 
@@ -183,6 +185,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     final duration = int.tryParse(durationController.text.trim());
 
     final price = double.tryParse(priceController.text.trim());
+    final depositAmount = requiresDeposit
+        ? double.tryParse(depositController.text.trim())
+        : 0.0;
 
     final capacity = bookingType == 'Group'
         ? int.tryParse(capacityController.text.trim())
@@ -192,6 +197,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
         duration == null ||
         duration <= 0 ||
         price == null ||
+        !price.isFinite ||
         price < 0 ||
         (bookingType == 'Group' && (capacity == null || capacity <= 0))) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -203,12 +209,26 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
       return;
     }
 
+    if (depositAmount == null ||
+        !depositAmount.isFinite ||
+        (requiresDeposit && (depositAmount <= 0 || depositAmount > price))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Deposit must be greater than zero and cannot exceed the service price',
+          ),
+        ),
+      );
+
+      return;
+    }
+
     setState(() {
       isSaving = true;
     });
 
     try {
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('${ApiConfig.baseUrl}/api/services'),
 
         headers: {
@@ -226,6 +246,10 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
           'duration_minutes': duration,
 
           'price': price,
+
+          'requires_deposit': requiresDeposit,
+
+          'deposit_amount': depositAmount,
 
           'booking_type': bookingType == 'Individual'
               ? 'INDIVIDUAL'
@@ -253,6 +277,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
           name: nameController.text.trim(),
           duration: duration,
           price: price,
+          requiresDeposit: requiresDeposit,
+          depositAmount: depositAmount,
           bookingType: bookingType,
           capacity: bookingType == 'Group'
               ? capacity
@@ -292,6 +318,17 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    durationController.dispose();
+    priceController.dispose();
+    capacityController.dispose();
+    descriptionController.dispose();
+    depositController.dispose();
+    super.dispose();
   }
 
   @override
@@ -506,6 +543,123 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
               ),
             ),
           ],
+
+          const SizedBox(height: 26),
+
+          const Text(
+            'Booking & payment',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: tanzeemText,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8ECEA)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: tanzeemMint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: tanzeemGreen,
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Require deposit',
+                            style: TextStyle(
+                              color: tanzeemText,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Collect an upfront payment for online bookings.',
+                            style: TextStyle(
+                              color: tanzeemMuted,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Switch(
+                      value: requiresDeposit,
+                      activeColor: tanzeemGreen,
+                      onChanged: isSaving
+                          ? null
+                          : (value) {
+                              setState(() {
+                                requiresDeposit = value;
+                              });
+                            },
+                    ),
+                  ],
+                ),
+
+                if (requiresDeposit) ...[
+                  const SizedBox(height: 12),
+
+                  const Divider(color: Color(0xFFE8ECEA)),
+
+                  const SizedBox(height: 12),
+
+                  TextField(
+                    controller: depositController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: inputDecoration(
+                      label: bookingType == 'Group'
+                          ? 'Deposit / person (\$)'
+                          : bookingType == 'Couple'
+                          ? 'Deposit / couple (\$)'
+                          : 'Deposit amount (\$)',
+                      icon: Icons.payments_outlined,
+                      hint: 'Example: 10',
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  const Text(
+                    'The remaining balance can be collected at the appointment.',
+                    style: TextStyle(
+                      color: tanzeemMuted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
 
           const SizedBox(height: 28),
 
