@@ -9,6 +9,7 @@ import 'my_profile_screen.dart';
 import 'services_screen.dart';
 import 'staff_screen.dart';
 import '../network/api_client.dart';
+import 'pending_payments_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   final List<Service> services;
@@ -229,6 +230,22 @@ class MoreScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const StaffScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              buildMenuItem(
+                icon: Icons.payments_outlined,
+                title: 'Pending Payments',
+                subtitle: 'Review and verify customer deposits',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const PendingPaymentsScreen(),
                     ),
                   );
                 },

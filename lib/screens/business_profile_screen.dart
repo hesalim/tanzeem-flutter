@@ -28,7 +28,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
 
   final TextEditingController nameController = TextEditingController();
   String? phoneNumber;
-
+  final TextEditingController whishNumberController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
 
   final TextEditingController addressController = TextEditingController();
@@ -62,7 +62,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
           nameController.text = data['name'] ?? '';
 
           phoneNumber = data['phone'];
-
+          whishNumberController.text = data['whish_number'] ?? '';
           emailController.text = data['email'] ?? '';
 
           addressController.text = data['address'] ?? '';
@@ -117,6 +117,9 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
               ? null
               : businessTypeController.text.trim(),
           'phone': phoneNumber,
+          'whish_number': whishNumberController.text.trim().isEmpty
+              ? null
+              : whishNumberController.text.trim(),
           'email': emailController.text.trim().isEmpty
               ? null
               : emailController.text.trim(),
@@ -354,6 +357,18 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
             ),
           ),
 
+          const SizedBox(height: 14),
+
+          TextField(
+            controller: whishNumberController,
+            keyboardType: TextInputType.phone,
+            decoration: inputDecoration(
+              label: 'Whish Receiving Number',
+              icon: Icons.account_balance_wallet_outlined,
+              hint: 'Example: +961 3 123 456',
+            ),
+          ),
+
           const SizedBox(height: 28),
 
           const Text(
@@ -473,5 +488,16 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    addressController.dispose();
+    businessTypeController.dispose();
+    descriptionController.dispose();
+    whishNumberController.dispose();
+    super.dispose();
   }
 }

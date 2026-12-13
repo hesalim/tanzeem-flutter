@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 class AuthSession {
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(migrateWithBackup: true),
+  );
 
   static String? token;
   static String? refreshToken;

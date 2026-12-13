@@ -29,7 +29,8 @@ class _FinancesScreenState extends State<FinancesScreen> {
   double revenue = 0;
   double expenses = 0;
   double profit = 0;
-
+  double depositsCollected = 0;
+  int completedDepositPayments = 0;
   String selectedPeriod = 'month';
 
   int completedAppointments = 0;
@@ -85,6 +86,12 @@ class _FinancesScreenState extends State<FinancesScreen> {
           expenses = double.parse(financeData['expenses'].toString());
 
           profit = double.parse(financeData['profit'].toString());
+
+          depositsCollected = double.parse(
+            financeData['depositsCollected'].toString(),
+          );
+
+          completedDepositPayments = financeData['completedDepositPayments'];
 
           completedAppointments = financeData['completedAppointments'];
 
@@ -444,6 +451,71 @@ class _FinancesScreenState extends State<FinancesScreen> {
                         ],
                       ),
                     ),
+
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE8ECEA)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: tanzeemMint,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: tanzeemGreen,
+                              size: 22,
+                            ),
+                          ),
+
+                          const SizedBox(width: 14),
+
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Deposits Collected',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: tanzeemMuted,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 4),
+
+                                Text(
+                                  CurrencyFormatter.usd(depositsCollected),
+                                  style: const TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w700,
+                                    color: tanzeemGreen,
+                                  ),
+                                ),
+
+                                Text(
+                                  '$completedDepositPayments approved Whish payments',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: tanzeemMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
                     const SizedBox(height: 12),
 
                     Row(
