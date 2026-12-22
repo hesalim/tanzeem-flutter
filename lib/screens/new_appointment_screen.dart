@@ -54,6 +54,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   final List<Map<String, dynamic>> availableSlots = [];
 
   bool isLoadingSlots = false;
+  int _slotRequest = 0;
 
   final TextEditingController notesController = TextEditingController();
 
@@ -154,6 +155,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
                   : item['booking_type'] == 'GROUP'
                   ? 'Group'
                   : 'Couple',
+              sessionType: item['session_type'] == 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
               capacity: item['max_participants'],
               description: item['description'],
             ),
@@ -217,6 +219,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
                   : item['booking_type'] == 'GROUP'
                   ? 'Group'
                   : 'Couple',
+              sessionType: item['session_type'] == 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
               capacity: item['max_participants'],
               description: item['description'],
             ),
@@ -283,11 +286,13 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   }
 
   Future<void> loadAvailableSlots() async {
+    final request = ++_slotRequest;
     if (selectedStaff == null ||
         selectedDate == null ||
         selectedServices.isEmpty) {
       setState(() {
         availableSlots.clear();
+        isLoadingSlots = false;
         selectedTime = null;
       });
 
@@ -317,7 +322,8 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
           '${ApiConfig.baseUrl}/api/slots'
           '?date=$date'
           '&staffId=${selectedStaff!.id}'
-          '&serviceIds=$serviceIds',
+          '&serviceIds=$serviceIds'
+          '&participantCount=$participantCount',
         ),
         headers: {'Authorization': 'Bearer ${AuthSession.token}'},
       );
@@ -327,7 +333,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
 
         final List<dynamic> slots = data['slots'] ?? [];
 
-        if (!mounted) return;
+        if (!mounted || request != _slotRequest) return;
 
         setState(() {
           availableSlots.addAll(
@@ -343,7 +349,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
           message = data['message']?.toString() ?? message;
         } catch (_) {}
 
-        if (!mounted) return;
+        if (!mounted || request != _slotRequest) return;
 
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
@@ -351,13 +357,13 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     } catch (error) {
       print('LOAD SLOTS ERROR: $error');
 
-      if (!mounted) return;
+      if (!mounted || request != _slotRequest) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not load available times')),
       );
     } finally {
-      if (mounted) {
+      if (mounted && request == _slotRequest) {
         setState(() {
           isLoadingSlots = false;
         });
@@ -871,7 +877,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
                               ),
                             ),
                             child: Text(
-                              '$startTime – $endTime',
+                              '$startTime – $endTime${slot['remainingParticipants'] == null ? '' : ' · ${slot['remainingParticipants']} left'}',
                               style: const TextStyle(
                                 color: tanzeemText,
                                 fontWeight: FontWeight.w600,
@@ -1115,6 +1121,10 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
           if (selected) {
             selectedServices.remove(service);
           } else {
+            if (service.isPublic || service.bookingType != 'Individual' ||
+                selectedServices.any((s) => s.isPublic || s.bookingType != 'Individual')) {
+              selectedServices.clear();
+            }
             selectedServices.add(service);
           }
           if (selectedCoupleService != null) {
@@ -1192,7 +1202,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
                   const SizedBox(height: 4),
 
                   Text(
-                    '${service.duration} min • ${CurrencyFormatter.usd(service.price)}',
+                    '${service.duration} min • ${CurrencyFormatter.usd(service.price)} • ${service.isPublic ? 'Public' : 'Private'}',
                     style: const TextStyle(color: tanzeemMuted, fontSize: 12),
                   ),
                 ],
@@ -1390,12 +1400,12 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
                         child: Text(value.toString()),
                       );
                     }),
-                    onChanged: (value) {
+                    onChanged: (value) async {
                       if (value == null) return;
-
                       setState(() {
                         participantCount = value;
                       });
+                      await loadAvailableSlots();
                     },
                   ),
                 ],
