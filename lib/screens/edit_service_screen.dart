@@ -36,6 +36,7 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
 
   late bool requiresDeposit;
   late String bookingType;
+  late String sessionType;
 
   bool isSaving = false;
   bool isDeleting = false;
@@ -63,6 +64,7 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
     );
 
     bookingType = widget.service.bookingType;
+    sessionType = widget.service.sessionType;
     requiresDeposit = widget.service.requiresDeposit;
 
     depositController = TextEditingController(
@@ -204,7 +206,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
         ? double.tryParse(depositController.text.trim())
         : 0.0;
 
-    final capacity = bookingType == 'Group'
+    final needsCapacity = bookingType == 'Group' || sessionType == 'PUBLIC';
+    final capacity = needsCapacity
         ? int.tryParse(capacityController.text.trim())
         : null;
 
@@ -214,7 +217,7 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
         price == null ||
         !price.isFinite ||
         price < 0 ||
-        (bookingType == 'Group' && (capacity == null || capacity <= 0))) {
+        (needsCapacity && (capacity == null || capacity < (bookingType == 'Couple' ? 2 : 1)))) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please fill all required fields correctly'),
@@ -271,7 +274,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
               : bookingType == 'Group'
               ? 'GROUP'
               : 'COUPLE',
-          'max_participants': bookingType == 'Group'
+          'session_type': sessionType,
+          'max_participants': needsCapacity
               ? capacity
               : bookingType == 'Couple'
               ? 2
@@ -288,7 +292,8 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
           requiresDeposit: requiresDeposit,
           depositAmount: depositAmount,
           bookingType: bookingType,
-          capacity: bookingType == 'Group'
+          sessionType: sessionType,
+          capacity: needsCapacity
               ? capacity
               : bookingType == 'Couple'
               ? 2
@@ -627,14 +632,34 @@ class _EditServiceScreenState extends State<EditServiceScreen> {
             ],
           ),
 
-          if (bookingType == 'Group') ...[
+          const SizedBox(height: 20),
+          DropdownButtonFormField<String>(
+            value: sessionType,
+            decoration: inputDecoration(label: 'Session type', icon: Icons.event_available_outlined),
+            items: const [
+              DropdownMenuItem(value: 'PRIVATE', child: Text('Private')),
+              DropdownMenuItem(value: 'PUBLIC', child: Text('Public')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => sessionType = value);
+            },
+          ),
+          const SizedBox(height: 8),
+          Text(
+            sessionType == 'PUBLIC'
+                ? 'Different customers can share this session until it is full.'
+                : 'One booking reserves the entire time slot.',
+            style: const TextStyle(color: tanzeemMuted, fontSize: 12),
+          ),
+
+          if (bookingType == 'Group' || sessionType == 'PUBLIC') ...[
             const SizedBox(height: 16),
 
             TextField(
               controller: capacityController,
               keyboardType: TextInputType.number,
               decoration: inputDecoration(
-                label: 'Maximum participants',
+                label: sessionType == 'PUBLIC' ? 'Total session capacity' : 'Maximum participants',
                 icon: Icons.people_outline_rounded,
                 hint: 'Example: 8',
               ),
