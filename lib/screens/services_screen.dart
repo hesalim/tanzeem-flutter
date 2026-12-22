@@ -73,6 +73,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ? 'Couple'
                     : 'Group',
 
+                sessionType: item['session_type'] == 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
+
                 capacity: item['max_participants'],
                 description: item['description'],
               ),
@@ -136,7 +138,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        service.bookingType,
+        '${service.bookingType} · ${service.isPublic ? 'Public' : 'Private'}',
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
@@ -254,7 +256,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ],
                   ),
 
-                  if (service.bookingType == 'Group' &&
+                  if ((service.bookingType == 'Group' || service.isPublic) &&
                       service.capacity != null) ...[
                     const SizedBox(height: 7),
 
