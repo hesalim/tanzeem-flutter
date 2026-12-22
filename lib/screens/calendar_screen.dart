@@ -126,6 +126,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       : service['booking_type'] == 'GROUP'
                       ? 'Group'
                       : 'Couple',
+                  sessionType: service['session_type'] == 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
                   capacity: service['max_participants'],
                 );
               }).toList();
