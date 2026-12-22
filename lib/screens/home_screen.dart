@@ -85,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : service['booking_type'] == 'GROUP'
                       ? 'Group'
                       : 'Couple',
+                  sessionType: service['session_type'] == 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
                   capacity: service['max_participants'],
                 );
               }).toList();
