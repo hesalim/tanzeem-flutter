@@ -4,6 +4,8 @@ class Service {
   final int duration;
   final double price;
   final String bookingType;
+  final String sessionType;
+  bool get isPublic => sessionType == 'PUBLIC';
   final int? capacity;
   final String? description;
 
@@ -16,6 +18,7 @@ class Service {
     required this.duration,
     required this.price,
     required this.bookingType,
+    this.sessionType = 'PRIVATE',
     this.capacity,
     this.description,
     this.requiresDeposit = false,
