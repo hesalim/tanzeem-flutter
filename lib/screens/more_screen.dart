@@ -4,6 +4,7 @@ import 'events_screen.dart';
 import '../auth/auth_session.dart';
 import '../models/service.dart';
 import 'business_profile_screen.dart';
+import 'booking_questions_screen.dart';
 import 'login_screen.dart';
 import 'my_profile_screen.dart';
 import 'services_screen.dart';
@@ -222,6 +223,18 @@ class MoreScreen extends StatelessWidget {
               const SizedBox(height: 10),
 
               buildMenuItem(
+                icon: Icons.quiz_outlined,
+                title: 'Booking Questions',
+                subtitle: 'Customize questions on your online booking page',
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(
+                    builder: (context) => const BookingQuestionsScreen(),
+                  ));
+                },
+              ),
+              const SizedBox(height: 10),
+
+              buildMenuItem(
                 icon: Icons.groups_2_outlined,
                 title: 'Team',
                 subtitle: 'Manage staff and team members',
@@ -335,3 +348,4 @@ class MoreScreen extends StatelessWidget {
     );
   }
 }
+
