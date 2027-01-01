@@ -53,7 +53,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
 
   bool isLoading = true;
 
-  bool get isOwner => AuthSession.role == 'OWNER';
+  bool get canScheduleTeam => AuthSession.canScheduleTeam;
 
   late TextEditingController notesController;
 
@@ -81,7 +81,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
 
   Future<void> loadEditData() async {
     try {
-      if (isOwner) {
+      if (canScheduleTeam) {
         await loadStaff();
 
         await loadCurrentAppointmentStaff();
@@ -200,9 +200,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
 
     availableServices.clear();
 
-    if (staff.isOwner) {
-      availableServices.addAll(widget.services);
-    } else {
+    {
       final response = await ApiClient.get(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/staff-services?staffId=${staff.id}',
@@ -1063,7 +1061,7 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
             onTap: selectClient,
           ),
 
-          if (isOwner) ...[
+          if (canScheduleTeam) ...[
             const SizedBox(height: 26),
 
             buildSectionTitle('Team Member'),
@@ -1419,3 +1417,4 @@ class _EditAppointmentScreenState extends State<EditAppointmentScreen> {
     );
   }
 }
+

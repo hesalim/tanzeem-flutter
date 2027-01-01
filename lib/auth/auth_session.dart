@@ -21,6 +21,7 @@ class AuthSession {
   static String? role;
 
   static bool get isLoggedIn => token != null;
+  static bool get canScheduleTeam => role == 'OWNER' || role == 'RECEPTIONIST';
 
   static Future<void> saveSession({
     required String newToken,
@@ -155,3 +156,4 @@ class AuthSession {
     await _storage.deleteAll();
   }
 }
+

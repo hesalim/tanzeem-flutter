@@ -41,7 +41,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime selectedDate = DateTime.now();
 
   bool isLoading = true;
-  bool get isOwner => AuthSession.role == 'OWNER';
+  bool get canScheduleTeam => AuthSession.canScheduleTeam;
 
   final Map<int, String> appointmentStaffNames = {};
   final Map<int, int> appointmentStaffIds = {};
@@ -57,7 +57,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> loadCalendarData() async {
-    if (isOwner) {
+    if (canScheduleTeam) {
       await loadStaff();
     }
 
@@ -219,7 +219,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         return false;
       }
 
-      if (isOwner && selectedStaffId != null && appointment.id != null) {
+      if (canScheduleTeam && selectedStaffId != null && appointment.id != null) {
         final appointmentStaffId = appointmentStaffIds[appointment.id!];
 
         if (appointmentStaffId != selectedStaffId) {
@@ -530,7 +530,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           children: [
             Container(
               width: 5,
-              height: isOwner ? 132 : 112,
+              height: canScheduleTeam ? 132 : 112,
               decoration: BoxDecoration(
                 color: appointmentAccent(appointment),
                 borderRadius: const BorderRadius.only(
@@ -631,7 +631,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           ],
 
-                          if (isOwner) ...[
+                          if (canScheduleTeam) ...[
                             const SizedBox(height: 6),
 
                             Row(
@@ -795,7 +795,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
                     const SizedBox(height: 20),
 
-                    if (isOwner) ...[
+                    if (canScheduleTeam) ...[
                       buildStaffFilters(),
 
                       const SizedBox(height: 20),
@@ -902,3 +902,4 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 }
+

@@ -38,7 +38,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   static const Color tanzeemText = Color(0xFF18221F);
   static const Color tanzeemMuted = Color(0xFF6F7D77);
 
-  bool get isOwner => AuthSession.role == 'OWNER';
+  bool get canScheduleTeam => AuthSession.canScheduleTeam;
 
   Client? selectedClient;
   Staff? selectedStaff;
@@ -67,7 +67,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
   }
 
   Future<void> loadData() async {
-    if (isOwner) {
+    if (canScheduleTeam) {
       await Future.wait([loadServices(), loadStaff()]);
     } else {
       await loadServices();
@@ -1273,7 +1273,7 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
             onTap: selectClient,
           ),
 
-          if (isOwner) ...[
+          if (canScheduleTeam) ...[
             const SizedBox(height: 26),
 
             buildSectionTitle('Team Member'),
@@ -1662,3 +1662,4 @@ class _NewAppointmentScreenState extends State<NewAppointmentScreen> {
     );
   }
 }
+
