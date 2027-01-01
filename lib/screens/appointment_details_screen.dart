@@ -41,11 +41,72 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   late Appointment appointment;
 
   bool isUpdatingStatus = false;
+  late Future<List<dynamic>> _bookingAnswers;
 
   @override
   void initState() {
     super.initState();
     appointment = widget.appointment;
+    _bookingAnswers = _loadBookingAnswers();
+  }
+
+  Future<List<dynamic>> _loadBookingAnswers() async {
+    if (appointment.id == null) return [];
+    final response = await ApiClient.get(Uri.parse(
+      '${ApiConfig.baseUrl}/api/appointments/${appointment.id}/booking-answers',
+    ));
+    if (response.statusCode != 200) throw Exception('Could not load customer answers');
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return data['answers'] as List<dynamic>;
+  }
+
+  String _answerText(dynamic value) {
+    if (value is bool) return value ? 'Yes' : 'No';
+    if (value is List) return value.map((v) => v.toString()).join(', ');
+    return value?.toString() ?? '';
+  }
+
+  Widget _bookingAnswersSection() {
+    return FutureBuilder<List<dynamic>>(
+      future: _bookingAnswers,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox(height: 2, child: LinearProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return TextButton.icon(
+            onPressed: () => setState(() => _bookingAnswers = _loadBookingAnswers()),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Could not load booking answers. Retry'),
+          );
+        }
+        final answers = snapshot.data ?? [];
+        if (answers.isEmpty) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.only(top: 16, bottom: 8),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8ECEA)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Customer booking answers', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: tanzeemText)),
+              for (final answer in answers) Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(answer['label'].toString(), style: const TextStyle(color: tanzeemMuted, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  SelectableText(_answerText(answer['value']), style: const TextStyle(color: tanzeemText)),
+                ]),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   String get statusText {
@@ -76,6 +137,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     if (updatedAppointment != null) {
       setState(() {
         appointment = updatedAppointment;
+        _bookingAnswers = _loadBookingAnswers();
       });
     }
   }
@@ -571,6 +633,8 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
             ),
           ),
 
+          _bookingAnswersSection(),
+
           if (appointment.notes != null &&
               appointment.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 22),
@@ -644,3 +708,4 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     );
   }
 }
+
